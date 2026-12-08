@@ -58,6 +58,27 @@ experiments/e4_thinking.sh qwen mtp1
 USERS="50 100 150" THINK_S=60 experiments/e5_capacity.sh final
 ```
 
+### E1 without manual restarts
+
+`experiments/e1_auto.sh` restarts Qwen with each `max-num-seqs` value, waits until it serves, runs the
+sweep, and restores `QWEN_DEFAULT_SEQS` at the end. The benchmark client runs in `vllm_nemotron`
+during this script, so Nemotron must stay up. The Qwen launch arguments live in `QWEN_SERVE_ARGS`
+in `config.env`.
+
+```bash
+tmux new -s bench
+SEQS_LIST="4 8 12 16" experiments/e1_auto.sh
+```
+
+To let the script run `drop_caches` between restarts without a password prompt, add this rule on
+both nodes (`sudo visudo -f /etc/sudoers.d/drop-caches`):
+
+```
+zycoda_ai ALL=(root) NOPASSWD: /usr/bin/sh -c echo 3 > /proc/sys/vm/drop_caches
+```
+
+Without it the script skips `drop_caches` and prints a warning.
+
 Useful overrides (environment variables): `REPEATS`, `CONCURRENCY`, `RATES`, `BURSTINESS`,
 `PROMPTS`, `INPUT_LEN`, `OUTPUT_LEN`, `DURATION_S`. A run whose result file already exists is
 skipped, so an interrupted experiment can be restarted with the same command.
