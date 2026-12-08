@@ -96,3 +96,4 @@ length and prefix-cache hit rate taken from the monitor CSV.
 - Quality experiments (E4 quality part): AssetOpsBench, MaintIE and BFCL scoring, Thai subset.
 - Closed-loop multi-turn sessions with think time (E5 uses open-loop rates from Little's law).
 - Running through LiteLLM instead of directly against vLLM (gateway overhead test).
+# spark-serve-bench
