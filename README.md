@@ -60,14 +60,19 @@ USERS="50 100 150" THINK_S=60 experiments/e5_capacity.sh final
 
 ### E1 without manual restarts
 
-`experiments/e1_auto.sh` restarts Qwen with each `max-num-seqs` value, waits until it serves, runs the
-sweep, and restores `QWEN_DEFAULT_SEQS` at the end. The benchmark client runs in `vllm_nemotron`
-during this script, so Nemotron must stay up. The Qwen launch arguments live in `QWEN_SERVE_ARGS`
-in `config.env`.
+`experiments/e1_auto.sh <qwen|nemo>` restarts the model with each `max-num-seqs` value, waits until
+it serves, runs the sweep, and restores the normal configuration at the end. The benchmark client
+runs in the other model's container, so that model must stay up.
+
+- **qwen**: launch arguments come from `QWEN_SERVE_ARGS` in `config.env`; restores `QWEN_DEFAULT_SEQS`.
+- **nemo**: writes a copy of `examples/nemotron.sh` with `--max-num-seqs` replaced, and relaunches the
+  original file at the end. Nemotron is the main system and each restart takes 8–10 minutes, so run
+  it on a separate night.
 
 ```bash
 tmux new -s bench
-SEQS_LIST="4 8 12 16" experiments/e1_auto.sh
+experiments/e1_auto.sh qwen
+SEQS_LIST="4 8 12 16" experiments/e1_auto.sh nemo
 ```
 
 To let the script run `drop_caches` between restarts without a password prompt, add this rule on
