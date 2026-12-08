@@ -14,13 +14,12 @@ docker ps --format '{{.Names}}' | grep -qx "$CLIENT_CONTAINER" \
 [[ -x "$SPARK_VLLM_DIR/launch-cluster.sh" ]] || { echo "launch-cluster.sh not found in $SPARK_VLLM_DIR"; exit 1; }
 
 drop_caches() {
-  if sudo -n true 2>/dev/null; then
-    sync; sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches'
-    ssh -o BatchMode=yes "$NODE2_HOST" "sync; sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches'" \
-      || echo "warning: drop_caches on node 2 needs a password, skipped"
-  else
-    echo "warning: sudo needs a password, drop_caches skipped (see README: passwordless drop_caches)"
-  fi
+  # Try the exact command, so a sudoers rule limited to drop_caches is enough.
+  sync
+  sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null \
+    || echo "warning: drop_caches on node 1 needs a password, skipped (see README)"
+  ssh -o BatchMode=yes "$NODE2_HOST" "sync; sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches'" 2>/dev/null \
+    || echo "warning: drop_caches on node 2 needs a password, skipped (see README)"
 }
 
 restart_qwen() {  # restart_qwen <max-num-seqs>
