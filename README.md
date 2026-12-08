@@ -75,7 +75,18 @@ experiments/e1_auto.sh qwen
 SEQS_LIST="4 8 12 16" experiments/e1_auto.sh nemo
 ```
 
-To let the script run `drop_caches` between restarts without a password prompt, add this rule on
+### Recommended plan (3 nights)
+
+| Night | Command | Restarts |
+|---|---|---|
+| 1 | `experiments/e1_auto.sh qwen; experiments/e3_interference.sh baseline` | Qwen ×5 |
+| 2 | `experiments/e1_auto.sh nemo` | Nemotron ×5 (main system) |
+| 3 | `KNEE=<from E1> experiments/night3.sh` (E2 high vs knee, E4 latency, E5) | Qwen ×2 |
+
+`experiments/restart_model.sh <qwen|nemo> <max-num-seqs|orig>` restarts one model and waits until
+it serves; the automated scripts use it, and it can be run on its own.
+
+To let the scripts run `drop_caches` between restarts without a password prompt, add this rule on
 both nodes (`sudo visudo -f /etc/sudoers.d/drop-caches`):
 
 ```
