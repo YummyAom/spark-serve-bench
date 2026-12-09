@@ -86,14 +86,28 @@ SEQS_LIST="4 8 12 16" experiments/e1_auto.sh nemo
 `experiments/restart_model.sh <qwen|nemo> <max-num-seqs|orig>` restarts one model and waits until
 it serves; the automated scripts use it, and it can be run on its own.
 
-To let the scripts run `drop_caches` between restarts without a password prompt, add this rule on
-both nodes (`sudo visudo -f /etc/sudoers.d/drop-caches`):
+### Node setup for unattended runs (`ops/`, once per node)
 
-```
-zycoda_ai ALL=(root) NOPASSWD: /usr/bin/sh -c echo 3 > /proc/sys/vm/drop_caches
+Restarting a model is the riskiest moment for memory: loading weights through the page cache and
+capturing CUDA graphs can briefly take 20–30 GB, and a new container starts with swap allowed.
+`ops/install.sh` fixes both:
+
+- `/usr/local/sbin/drop-caches` plus a sudoers rule, so the scripts can flush the page cache before
+  each load without a password.
+- `docker-noswap.service`, which sets `memory.swap.max=0` on every `vllm*`, `litellm*` and
+  `open-webui*` container as soon as it starts.
+
+```bash
+# node 1
+sudo ~/spark-serve-bench/ops/install.sh
+# node 2 has no internet: copy the folder over first
+scp -r ~/spark-serve-bench/ops 10.20.0.12:/tmp/ops && ssh -t 10.20.0.12 sudo /tmp/ops/install.sh
 ```
 
-Without it the script skips `drop_caches` and prints a warning.
+`restart_model.sh` also records memory during every restart in `results/restart_log.csv` (lowest
+available memory and swap growth on both nodes) and exits with code 4 when swap grows by more than
+`RESTART_SWAP_GROWTH_MB` (default 1024). The automated sweeps stop at that point instead of piling
+more data into swap; reclaim it with `sudo swapoff -a && sudo swapon -a` before continuing.
 
 Useful overrides (environment variables): `REPEATS`, `CONCURRENCY`, `RATES`, `BURSTINESS`,
 `PROMPTS`, `INPUT_LEN`, `OUTPUT_LEN`, `DURATION_S`. A run whose result file already exists is

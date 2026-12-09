@@ -1,0 +1,4 @@
+#!/bin/sh
+# Flush the page cache before loading a model (installed to /usr/local/sbin, run via sudo).
+sync
+echo 3 > /proc/sys/vm/drop_caches
